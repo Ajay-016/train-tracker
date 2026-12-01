@@ -1,56 +1,122 @@
-from urllib import response
 
+import streamlit as st
 import requests
-class IRCTC:
+import pandas as pd
+from datetime import datetime
 
-    def __init__(self):
-        user_input = input("""How would you like to proceed?
-        1. Enter 1 to check live train status
-        2. Enter 2 to check PNR
-        3. Enter 3 to check train schedule
-        """)
+# Page configuration
+st.set_page_config(
+    page_title="Train Tracker",
+    page_icon="🚆",
+    layout="wide"
+)
 
-        if user_input == "1":
-            print("live train status")
-        elif user_input == "2":
-            print("PNR")
-        elif user_input == "3":
-            self.train_schedule()
-        else:
-            print("Invalid input please try again")
+# App heading
+st.title("🚆 Indian Train Tracker")
+st.write("Enter your train number to view its complete route details.")
 
-
-    def train_schedule(self):
-        train_no = input("Enter the train number : ")
-        self.fetch_data(train_no)
-
-    def fetch_data(self,train_no):
-        response = requests.get(
-            f"https://api.railradar.in/v1/trains/{train_no}/live",
-            headers={"Authorization": "Bearer rg_b53e39082d364c4e9307048fed24c68d"},
-        )
-        data = response.json()
-
-        route = data["data"]["route"]
-
-        print("\nTRAIN ROUTE DETAILS")
-        print("-" * 90)
-
-        for number, station in enumerate(route, start=1):
-            station_name = station.get("stationName", "N/A")
-            arrival = station.get("scheduledArrival", "N/A")
-            departure = station.get("scheduledDeparture", "N/A")
-            distance = station.get("distance", "N/A")
-
-            print(f"{number}. {station_name}")
-            print(f"   Arrival Time   : {arrival}")
-            print(f"   Departure Time : {departure}")
-            print(f"   Distance       : {distance} km")
-            print("-" * 90)
-
-obj = IRCTC()
+# Train number input
+train_no = st.text_input(
+    "Enter Train Number",
+    placeholder="Example: 12273"
+)
 
 
+def format_time(value):
+    if not value:
+        return "N/A"
+
+    try:
+        return datetime.fromisoformat(value).strftime("%I:%M %p")
+    except (ValueError, TypeError):
+        return str(value)
 
 
+# Search button
+if st.button("Get Train Details"):
 
+    if not train_no.isdigit():
+        st.error("Please enter a valid train number.")
+
+    else:
+        try:
+            url = f"https://api.railradar.in/v1/trains/{train_no}/live"
+
+            headers = {
+                "Authorization": f"Bearer {st.secrets['RAILRADAR_API_KEY']}"
+            }
+
+            with st.spinner("Fetching train details..."):
+
+                response = requests.get(
+                    url,
+                    headers=headers,
+                    timeout=20
+                )
+
+                response.raise_for_status()
+                result = response.json()
+
+            if result.get("success"):
+
+                train_data = result["data"]
+                route = train_data["route"]
+
+                st.success("Train details fetched successfully!")
+
+                st.subheader(
+                    f"{train_data.get('trainName', 'Train')} "
+                    f"({train_data.get('trainNumber', train_no)})"
+                )
+
+                col1, col2 = st.columns(2)
+
+                with col1:
+                    st.metric("Total Stations", len(route))
+
+                with col2:
+                    st.metric(
+                        "Delay (minutes)",
+                        train_data.get("delayMinutes", "N/A")
+                    )
+
+                # Extract station details
+                station_details = []
+
+                for number, station in enumerate(route, start=1):
+
+                    station_details.append({
+                        "No.": number,
+                        "Station Code": station.get("stationCode", "N/A"),
+                        "Station Name": station.get("stationName", "N/A"),
+                        "Arrival": format_time(
+                            station.get("scheduledArrival")
+                        ),
+                        "Departure": format_time(
+                            station.get("scheduledDeparture")
+                        ),
+                        "Distance (km)": station.get("distance", "N/A")
+                    })
+
+                df = pd.DataFrame(station_details)
+
+                st.subheader("Complete Train Route")
+
+                st.dataframe(
+                    df,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+            else:
+                st.error("Unable to fetch train details.")
+                st.json(result)
+
+        except requests.exceptions.RequestException as e:
+            st.error(f"API request failed: {e}")
+
+        except KeyError as e:
+            st.error(f"Missing API data or configuration: {e}")
+
+        except Exception as e:
+            st.error(f"Something went wrong: {e}")
