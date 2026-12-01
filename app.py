@@ -120,3 +120,23 @@ if st.button("Get Train Details"):
 
         except Exception as e:
             st.error(f"Something went wrong: {e}")
+
+
+
+
+st.divider()
+
+st.markdown(
+    """
+    <div style="text-align: center; padding: 15px;">
+        <p>Thank you for using my app! 🚆</p>
+        <p>
+            If you have any suggestions, feel free to ping me at
+            <a href="mailto:av7730748@gmail.com">
+                av7730748@gmail.com
+            </a>
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
