@@ -268,6 +268,22 @@ if search:
             st.error(f"Something went wrong: {e}")
 
 
+st.markdown("---")
+
+st.subheader("🎫 Want to book this train?")
+
+st.write(
+    "Continue to the official IRCTC website "
+    "to check availability and book your ticket."
+)
+
+st.link_button(
+    "Book Ticket on IRCTC ↗",
+    "https://www.irctc.co.in/eticket/",
+    use_container_width=True
+)
+
+
 # ---------------- FOOTER ----------------
 
 st.markdown("""
