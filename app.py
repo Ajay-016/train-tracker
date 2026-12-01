@@ -175,6 +175,8 @@ with col2:
 
 if search:
 
+    train_no = train_no.strip()
+
     if not train_no.isdigit():
         st.error("Please enter a valid train number.")
 
