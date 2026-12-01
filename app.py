@@ -129,7 +129,7 @@ st.divider()
 st.markdown(
     """
     <div style="text-align: center; padding: 15px;">
-        <p>Thank you for using my app! 🚆</p>
+        <p>Thank you for using my website! 🚆</p>
         <p>
             If you have any suggestions, feel free to ping me at
             <a href="mailto:av7730748@gmail.com">
